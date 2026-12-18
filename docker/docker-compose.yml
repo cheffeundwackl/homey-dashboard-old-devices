@@ -1,0 +1,17 @@
+# Mini-Webserver für das Homey Dashboard (busybox httpd)
+#
+# 1. Pfad unten anpassen: Ordner, in dem die index.html liegt
+# 2. Starten:  docker compose up -d
+# 3. Aufrufen: http://<IP-dieses-Rechners>:8088/
+#
+# Tipp: Pfade mit Leerzeichen müssen in Anführungszeichen stehen.
+
+services:
+  web:
+    image: busybox:latest
+    restart: unless-stopped
+    command: ["httpd", "-f", "-v", "-p", "80", "-h", "/www"]
+    ports:
+      - "8088:80"
+    volumes:
+      - "/pfad/zum/homey-dashboard:/www:ro"

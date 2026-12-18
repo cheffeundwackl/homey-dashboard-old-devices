@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Homey Dashboard</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; background: #14171c; color: #e8eaed;
+    font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 17px; }
+  body { padding: 14px 14px 40px 14px; -webkit-user-select: none; user-select: none; }
+
+  #top { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center;
+    margin-bottom: 10px; }
+  #top h1 { font-size: 24px; font-weight: 600; margin: 0; -webkit-flex: 1; flex: 1; }
+  #status { font-size: 14px; color: #8a919c; margin-right: 14px; }
+  #status.err { color: #ff6b6b; }
+  .iconbtn { background: #262b33; color: #e8eaed; border: 0; border-radius: 10px;
+    font-size: 16px; padding: 10px 14px; margin-left: 8px; }
+
+  .zone { margin-top: 20px; }
+  .zone h2 { font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+    margin: 0 0 8px 0; padding: 9px 14px; border-radius: 10px; background: #2c3440; color: #e8eaed; }
+  .grid { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: 0 -5px; }
+
+  .card { background: #20252d; border-radius: 14px; padding: 12px 14px; margin: 5px;
+    min-height: 96px; position: relative; }
+  .card.off { opacity: 0.45; }
+  .card .head { display: -webkit-flex; display: flex; -webkit-align-items: flex-start; align-items: flex-start;
+    margin-bottom: 6px; }
+  .card .ico { width: 28px; height: 28px; margin-right: 10px; -webkit-flex: none; flex: none; }
+  .card .ico .m { width: 28px; height: 28px; background-color: currentColor;
+    -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+    -webkit-mask-position: center; mask-position: center; }
+  .card .ico img { width: 28px; height: 28px; }
+  .card .name { font-size: 16px; font-weight: 600; padding-top: 4px; line-height: 1.25;
+    white-space: normal; word-wrap: break-word; overflow-wrap: break-word; -webkit-flex: 1; flex: 1; min-width: 0; }
+  .card .vals { font-size: 15px; }
+  .card .v { display: -webkit-flex; display: flex; -webkit-justify-content: space-between;
+    justify-content: space-between; -webkit-align-items: baseline; align-items: baseline; padding: 2px 0; }
+  .card .v span:first-child { opacity: 0.7; margin-right: 8px; white-space: normal; word-wrap: break-word; min-width: 0; }
+  .card .v span:last-child { white-space: nowrap; font-weight: 600; text-align: right; }
+  .alarm { color: #ff8a65; }
+  .ok { color: #81c995; }
+
+  .card.switch { cursor: pointer; }
+  .card.switch.on { background: #3a5f8f; }
+  .card.busy { opacity: 0.6; }
+  .pill { position: absolute; right: 12px; bottom: 12px; font-size: 13px; font-weight: 700;
+    padding: 4px 10px; border-radius: 20px; background: #343a44; color: #aab1bc; }
+  .card.switch.on .pill { background: #f5c451; color: #2b2200; }
+  .card.switch .vals { padding-bottom: 26px; }
+
+  #setup select { width: 100%; font-size: 17px; padding: 12px; border-radius: 10px; border: 1px solid #3a414c;
+    background: #14171c; color: #e8eaed; }
+  #devlist { margin-top: 8px; }
+  .lz { font-size: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em;
+    color: #8a919c; margin: 18px 0 6px 0; }
+  .ld { background: #14171c; border-radius: 10px; padding: 8px 12px; margin-bottom: 6px; }
+  .ld label, .lc label { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center;
+    margin: 0; color: #e8eaed; font-size: 16px; padding: 6px 0; }
+  .ld > label { font-weight: 600; }
+  .lc { padding-left: 34px; }
+  .lc label { color: #aab1bc; font-size: 15px; padding: 4px 0; }
+  #setup input[type=checkbox] { width: 24px; height: 24px; margin: 0 10px 0 0; padding: 0; -webkit-flex: none; flex: none; }
+  .ld.hid .lc { opacity: 0.4; }
+  #setup .ld label, #setup .lc label { margin: 0; }
+  #setup .small { font-size: 14px; padding: 8px 12px; margin-top: 6px; }
+  #setup { max-width: 760px; margin: 30px auto; background: #20252d; border-radius: 16px; padding: 22px; }
+  #setup h2 { margin-top: 0; }
+  #setup label { display: block; margin: 16px 0 6px 0; color: #aab1bc; font-size: 15px; }
+  #setup input { width: 100%; font-size: 17px; padding: 12px; border-radius: 10px; border: 1px solid #3a414c;
+    background: #14171c; color: #e8eaed; -webkit-user-select: text; user-select: text; }
+  #setup .hint { font-size: 14px; color: #8a919c; line-height: 1.4; }
+  #setup .row { margin-top: 18px; }
+  #setup button { font-size: 17px; padding: 12px 18px; border: 0; border-radius: 10px;
+    background: #3a7bd5; color: #fff; margin-right: 8px; }
+  #setup button.sec { background: #343a44; }
+  #msg { margin-bottom: 6px; color: #ff6b6b; font-size: 15px; line-height: 1.4; }
+  .empty { color: #8a919c; margin-top: 40px; text-align: center; }
+
+  #info { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center;
+    -webkit-flex-wrap: wrap; flex-wrap: wrap; border-radius: 14px; padding: 12px 16px; margin: 4px 0 6px 0; }
+  #info:empty { display: none; }
+  .clk { margin-right: 28px; }
+  .clk .t { font-size: 46px; font-weight: 300; line-height: 1; letter-spacing: 0.02em; }
+  .clk .d { font-size: 15px; opacity: 0.7; margin-top: 4px; }
+  .wnow { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; margin-right: 28px; }
+  .wnow .e { font-size: 44px; line-height: 1; margin-right: 10px; }
+  .wnow .tt { font-size: 30px; font-weight: 600; line-height: 1.1; }
+  .wnow .ds { font-size: 14px; opacity: 0.7; }
+  .whours { display: -webkit-flex; display: flex; -webkit-flex: 1; flex: 1; -webkit-justify-content: space-between;
+    justify-content: space-between; min-width: 0; overflow: hidden; }
+  .wh { text-align: center; padding: 2px 6px; font-size: 14px; }
+  .wh .h { opacity: 0.7; }
+  .wh .e { font-size: 24px; line-height: 1.3; }
+  .wh .tt { font-weight: 600; }
+  .wmsg { font-size: 14px; opacity: 0.7; }
+  #wdebug { white-space: pre-wrap; word-wrap: break-word; font-size: 12px; background: #14171c; color: #aab1bc;
+    padding: 10px; border-radius: 10px; max-height: 300px; overflow: auto; -webkit-user-select: text; user-select: text; }
+  #wdebug:empty { display: none; }
+  #bg { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: -1; display: none;
+    background-size: cover; background-position: center; background-repeat: no-repeat; }
+  #bgPrev { display: none; width: 240px; height: 150px; border-radius: 10px; margin-top: 10px;
+    background-size: cover; background-position: center; border: 2px solid #3a414c; }
+  .zrow { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center;
+    background: #14171c; border-radius: 10px; padding: 6px 8px 6px 14px; margin-bottom: 6px; }
+  .zrow .zn { -webkit-flex: 1; flex: 1; font-size: 16px; color: #e8eaed; }
+  #setup .zrow button { font-size: 18px; padding: 8px 16px; margin: 0 0 0 6px; background: #343a44; }
+  #setup .zrow button:disabled { opacity: 0.3; }
+  .crow { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center;
+    -webkit-flex-wrap: wrap; flex-wrap: wrap; background: #14171c; border-radius: 10px;
+    padding: 10px 12px; margin-bottom: 8px; }
+  .crow .ct { width: 150px; font-size: 15px; color: #e8eaed; }
+  .crow .prev { width: 40px; height: 40px; border-radius: 8px; border: 2px solid #3a414c; margin-right: 10px; }
+  #setup .crow input.hex { width: 110px; padding: 8px; font-size: 16px; margin-right: 10px; }
+  .pal { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin-top: 8px; width: 100%; }
+  .sw { width: 34px; height: 34px; border-radius: 8px; margin: 0 6px 6px 0; border: 2px solid #3a414c; }
+</style>
+<style id="theme"></style>
+</head>
+<body>
+
+<div id="top">
+  <h1 id="title">Zuhause</h1>
+  <span id="status">lädt …</span>
+  <button class="iconbtn" id="btnReload">&#8635;</button>
+  <button class="iconbtn" id="btnSetup">&#9881;</button>
+</div>
+<div id="bg"></div>
+<div id="info"></div>
+<div id="main"></div>
+
+<div id="setup" style="display:none">
+  <h2>Einstellungen</h2>
+  <div id="msg"></div>
+  <label for="inHost">Adresse des Homey</label>
+  <input id="inHost" type="url" placeholder="http://192.168.1.50" autocapitalize="off" autocorrect="off">
+  <div class="hint">Die IP-Adresse findest du in der Homey-App unter Einstellungen &rarr; Allgemein.</div>
+
+  <label for="inKey">API-Schlüssel</label>
+  <input id="inKey" type="text" placeholder="xxxxxxxx-xxxx-…" autocapitalize="off" autocorrect="off">
+  <div class="hint">Erstellen in der Homey Web App (am PC) unter Einstellungen &rarr; API-Schlüssel.
+    Rechte: Geräte ansehen und steuern, Zonen ansehen – für das Wetter zusätzlich den Standort.</div>
+
+  <label for="inInt">Aktualisieren alle … Sekunden</label>
+  <input id="inInt" type="number" min="3" max="300" placeholder="10">
+
+  <label for="inTitle">Überschrift dieses Dashboards</label>
+  <input id="inTitle" type="text" placeholder="Zuhause">
+  <div class="hint" id="profHint"></div>
+
+  <label>Uhr und Wetter</label>
+  <div class="ld">
+    <label><input type="checkbox" id="inClock">Uhr und Datum anzeigen</label>
+    <label><input type="checkbox" id="inWeather">Wetter von Homey anzeigen</label>
+  </div>
+  <div class="hint">Für das Wetter braucht der API-Schlüssel zusätzlich die Berechtigung für den Standort.</div>
+  <button class="sec small" id="btnWDebug">Wetterdaten prüfen</button>
+  <pre id="wdebug"></pre>
+
+  <label for="inCols">Kacheln nebeneinander</label>
+  <select id="inCols">
+    <option value="1">1 (volle Breite)</option>
+    <option value="2">2</option>
+    <option value="3">3</option>
+    <option value="4">4</option>
+    <option value="5">5</option>
+    <option value="6">6</option>
+  </select>
+
+  <label>Farben</label>
+  <div class="hint">Antippen eines Farbfelds zeigt die Wirkung sofort. Eigene Farben als Hex-Wert, z. B. #3a7bd5.</div>
+  <div id="colors"></div>
+  <button class="sec small" id="btnColReset">Standardfarben</button>
+
+  <label>Hintergrundbild (statt Hintergrundfarbe)</label>
+  <div class="hint">Entweder eine Bilddatei in denselben Ordner wie das Dashboard legen und hier den Namen eintragen
+    (z. B. <b>hintergrund.jpg</b>) – oder ein Bild direkt von diesem Gerät wählen.</div>
+  <input id="inBgUrl" type="text" placeholder="hintergrund.jpg" autocapitalize="off" autocorrect="off">
+  <div class="row" style="margin-top:8px">
+    <input type="file" id="inBgFile" accept="image/*" style="display:none">
+    <button class="sec small" id="btnBgFile">Bild vom Gerät wählen</button>
+    <button class="sec small" id="btnBgClear">Bild entfernen</button>
+  </div>
+  <div class="hint" id="bgInfo"></div>
+  <div id="bgPrev"></div>
+  <label for="inBgDim">Bild abdunkeln</label>
+  <select id="inBgDim">
+    <option value="0">nicht abdunkeln</option>
+    <option value="15">leicht (15 %)</option>
+    <option value="30">mittel (30 %)</option>
+    <option value="45">stark (45 %)</option>
+    <option value="60">sehr stark (60 %)</option>
+  </select>
+
+  <label>Reihenfolge der Gruppen</label>
+  <div class="hint">Mit ▲ und ▼ verschieben – oben in der Liste = oben im Dashboard.</div>
+  <div id="zonelist"></div>
+
+  <label>Was soll angezeigt werden?</label>
+  <div class="hint">Haken weg = ausgeblendet. Ein Gerät ohne Haken verschwindet ganz,
+    einzelne Werte darunter lassen sich getrennt aus- und einblenden.</div>
+  <button class="sec small" id="btnAllOn">Alle einblenden</button>
+  <button class="sec small" id="btnAllOff">Alle ausblenden</button>
+  <div id="devlist"></div>
+
+  <div class="row">
+    <button id="btnSave">Speichern &amp; verbinden</button>
+    <button id="btnCancel" class="sec">Abbrechen</button>
+  </div>
+</div>
+
+<script>
+/*
+ * Homey Dashboard für alte Tablets – Version 1.0.0
+ * Lizenz: MIT (siehe LICENSE). Dokumentation: README.md (Englisch), README.de.md (Deutsch)
+ *
+ * Läuft auch in alten Browsern (Safari 12 / iOS 12).
+ * Deshalb bewusst nur ES5: kein let/const, keine Pfeilfunktionen, kein fetch,
+ * keine Template-Strings, kein async/await. Siehe Abschnitt „Für Entwickler“ im README.
+ *
+ * Optional kannst du die Werte hier fest eintragen, dann entfällt die Eingabe auf dem Tablet.
+ * WICHTIG: Vor dem Veröffentlichen/Weitergeben wieder leeren!
+ */
+var PRESET = {
+  host: "",      // z. B. "http://192.168.1.50"
+  apiKey: "",    // dein Homey-API-Schlüssel
+  interval: 10   // Sekunden
+};
+
+/* ---------- Einstellungen ---------- */
+var DEFAULT_COLORS = { bg: "#14171c", on: "#3a5f8f", off: "#20252d", head: "#2c3440" };
+var COLOR_LABELS = { bg: "Hintergrund", head: "Überschriften-Balken", on: "Schalter AN", off: "Schalter AUS" };
+var COLOR_ORDER = ["bg", "head", "on", "off"];
+var PALETTE = ["#000000", "#14171c", "#20252d", "#2c3440", "#455a64", "#1e2a3a", "#3a5f8f", "#3a7bd5",
+  "#00838f", "#2e7d32", "#7cb342", "#f5a623", "#e65100", "#c62828", "#6a1b9a", "#8d6e63",
+  "#e0e0e0", "#f2f2f2", "#ffffff"];
+
+var cfg = { host: "", apiKey: "", interval: 10, cols: 4, hidden: {}, hiddenCaps: {}, colors: {}, title: "" };
+
+/* Profile: ...?p=energie in der Adresse ergibt eigene Einstellungen (Farben, Auswahl, Titel) */
+function getProfile() {
+  var m = /[?&]p=([^&#]*)/.exec(window.location.search || "");
+  var p = m ? decodeURIComponent(m[1].replace(/\+/g, " ")) : "";
+  return p.toLowerCase().replace(/[^a-z0-9_\-äöüß]/g, "").substr(0, 40);
+}
+var PROFILE = getProfile();
+var BASE_KEY = "homeyDashCfg";
+var STORE_KEY = PROFILE ? BASE_KEY + "_" + PROFILE : BASE_KEY;
+
+function readStore(key) {
+  try { return JSON.parse(window.localStorage.getItem(key) || "null"); } catch (e) { return null; }
+}
+
+function defaultTitle() {
+  return PROFILE ? PROFILE.charAt(0).toUpperCase() + PROFILE.substr(1) : "Zuhause";
+}
+
+function loadCfg() {
+  var stored = readStore(STORE_KEY);
+  /* neues Profil: Homey-Adresse und Schlüssel vom Standardprofil übernehmen */
+  var base = PROFILE ? readStore(BASE_KEY) : null;
+  cfg.host = (stored && stored.host) || (base && base.host) || PRESET.host || "";
+  cfg.apiKey = (stored && stored.apiKey) || (base && base.apiKey) || PRESET.apiKey || "";
+  cfg.title = (stored && stored.title) || defaultTitle();
+  cfg.interval = (stored && stored.interval) || PRESET.interval || 10;
+  cfg.cols = (stored && stored.cols) || 4;
+  cfg.showClock = !(stored && stored.showClock === false);
+  cfg.showWeather = !(stored && stored.showWeather === false);
+  cfg.zoneOrder = (stored && stored.zoneOrder) || [];
+  cfg.bgImage = (stored && stored.bgImage) || "";
+  cfg.bgDim = (stored && stored.bgDim !== undefined) ? stored.bgDim : 30;
+  cfg.hidden = (stored && stored.hidden) || {};          // deviceId -> true
+  cfg.hiddenCaps = (stored && stored.hiddenCaps) || {};  // "deviceId|capId" -> true
+  cfg.colors = {};
+  for (var k in DEFAULT_COLORS) {
+    cfg.colors[k] = (stored && stored.colors && normHex(stored.colors[k])) || DEFAULT_COLORS[k];
+  }
+}
+
+/* ---------- Farben ---------- */
+function normHex(h) {
+  h = String(h || "").replace(/^\s+|\s+$/g, "").toLowerCase();
+  if (h.charAt(0) !== "#") { h = "#" + h; }
+  if (/^#[0-9a-f]{3}$/.test(h)) { h = "#" + h.charAt(1) + h.charAt(1) + h.charAt(2) + h.charAt(2) + h.charAt(3) + h.charAt(3); }
+  return /^#[0-9a-f]{6}$/.test(h) ? h : null;
+}
+
+function rgb(hex) {
+  return [parseInt(hex.substr(1, 2), 16), parseInt(hex.substr(3, 2), 16), parseInt(hex.substr(5, 2), 16)];
+}
+
+function toHex(c) {
+  var s = "#";
+  for (var i = 0; i < 3; i++) {
+    var v = Math.max(0, Math.min(255, Math.round(c[i]))).toString(16);
+    s += v.length < 2 ? "0" + v : v;
+  }
+  return s;
+}
+
+function luminance(hex) {
+  var c = rgb(hex), i, v, out = [];
+  for (i = 0; i < 3; i++) {
+    v = c[i] / 255;
+    out.push(v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+  }
+  return 0.2126 * out[0] + 0.7152 * out[1] + 0.0722 * out[2];
+}
+
+function isLight(hex) { return luminance(hex) > 0.35; }
+function textOn(hex) { return isLight(hex) ? "#1b1e23" : "#f2f4f7"; }
+
+function mix(hexA, hexB, t) {
+  var a = rgb(hexA), b = rgb(hexB);
+  return toHex([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]);
+}
+
+function applyTheme(c, img, dim) {
+  if (img === undefined) { img = cfg.bgImage || ""; }
+  if (dim === undefined) { dim = cfg.bgDim; }
+  applyBgImage(img, dim);
+  var bgText = textOn(c.bg);
+  var card = isLight(c.bg) ? mix(c.bg, "#000000", 0.07) : mix(c.bg, "#ffffff", 0.07);
+  var offText = textOn(c.off), onText = textOn(c.on), headText = textOn(c.head);
+  var css =
+    "html,body{background:" + c.bg + ";color:" + bgText + "}" +
+    "#status{color:" + bgText + ";opacity:.65}#status.err{color:#ff6b6b;opacity:1}" +
+    ".iconbtn{background:" + card + ";color:" + bgText + "}" +
+    ".empty{color:" + bgText + ";opacity:.6}" +
+    "#info{background:" + card + ";color:" + bgText + "}" +
+    ".zone h2{background:" + c.head + ";color:" + headText + "}" +
+    ".card{background:" + card + ";color:" + bgText + "}" +
+    ".card.switch{background:" + c.off + ";color:" + offText + "}" +
+    ".card.switch .pill{background:" + mix(c.off, offText, 0.18) + ";color:" + offText + "}" +
+    ".card.switch.on{background:" + c.on + ";color:" + onText + "}" +
+    ".card.switch.on .pill{background:#f5c451;color:#2b2200}";
+  if (img) {
+    /* auf einem Bild: Kopfzeile immer hell mit Schatten, damit sie lesbar bleibt */
+    css += "body{background:transparent}" +
+      "#top h1,#status,.empty{color:#fff;opacity:1;text-shadow:0 1px 4px rgba(0,0,0,.85)}";
+  }
+  document.getElementById("theme").textContent = css;
+}
+
+/* ---------- Hintergrundbild ---------- */
+function applyBgImage(img, dim) {
+  var el = document.getElementById("bg");
+  if (!img) { el.style.display = "none"; el.style.backgroundImage = ""; return; }
+  var a = Math.max(0, Math.min(90, parseInt(dim, 10) || 0)) / 100;
+  var u = String(img).replace(/"/g, "%22");
+  el.style.backgroundImage = "linear-gradient(rgba(0,0,0," + a + "),rgba(0,0,0," + a + ")), url(\"" + u + "\")";
+  el.style.display = "block";
+}
+
+var editBg = { img: "", dim: 30 };
+
+function previewBg() {
+  var prev = document.getElementById("bgPrev");
+  prev.style.backgroundImage = editBg.img ? "url(\"" + String(editBg.img).replace(/"/g, "%22") + "\")" : "";
+  prev.style.display = editBg.img ? "block" : "none";
+  document.getElementById("inBgUrl").value = editBg.img.indexOf("data:") === 0 ? "" : editBg.img;
+  document.getElementById("bgInfo").textContent = editBg.img.indexOf("data:") === 0
+    ? "Eigenes Bild vom Gerät (" + Math.round(editBg.img.length / 1024) + " KB)" : "";
+  applyTheme(editColors, editBg.img, editBg.dim);
+}
+
+/* Bild vom Gerät: verkleinern (max. 1600 px) und als JPEG speichern */
+function loadBgFile(file) {
+  var info = document.getElementById("bgInfo");
+  if (!file) { return; }
+  info.textContent = "Bild wird verarbeitet …";
+  var reader = new FileReader();
+  reader.onload = function () {
+    var im = new Image();
+    im.onload = function () {
+      var max = 1600, w = im.width, h = im.height, f = Math.min(1, max / Math.max(w, h));
+      var cv = document.createElement("canvas");
+      cv.width = Math.round(w * f); cv.height = Math.round(h * f);
+      cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height);
+      try {
+        editBg.img = cv.toDataURL("image/jpeg", 0.8);
+        previewBg();
+      } catch (e) { info.textContent = "Bild konnte nicht verarbeitet werden."; }
+    };
+    im.onerror = function () { info.textContent = "Kein gültiges Bild."; };
+    im.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+/* Farbwahl im Einstellungs-Dialog */
+var editColors = {};
+
+function buildColorRows() {
+  var html = [], i, j, key;
+  for (i = 0; i < COLOR_ORDER.length; i++) {
+    key = COLOR_ORDER[i];
+    html.push('<div class="crow"><span class="ct">' + COLOR_LABELS[key] + '</span>');
+    html.push('<span class="prev" id="prev_' + key + '" style="background:' + editColors[key] + '"></span>');
+    html.push('<input class="hex" type="text" id="hex_' + key + '" data-ckey="' + key + '" value="' + editColors[key] + '" autocapitalize="off" autocorrect="off">');
+    html.push('<div class="pal">');
+    for (j = 0; j < PALETTE.length; j++) {
+      html.push('<span class="sw" data-ckey="' + key + '" data-col="' + PALETTE[j] + '" style="background:' + PALETTE[j] + '"></span>');
+    }
+    html.push('</div></div>');
+  }
+  document.getElementById("colors").innerHTML = html.join("");
+}
+
+function setEditColor(key, hex) {
+  editColors[key] = hex;
+  document.getElementById("prev_" + key).style.background = hex;
+  document.getElementById("hex_" + key).value = hex;
+  applyTheme(editColors);
+}
+
+function saveCfg() {
+  try {
+    window.localStorage.setItem(STORE_KEY, JSON.stringify(cfg));
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function normHost(h) {
+  h = (h || "").replace(/^\s+|\s+$/g, "");
+  if (h && !/^https?:\/\//i.test(h)) { h = "http://" + h; }
+  return h.replace(/\/+$/, "");
+}
+
+/* ---------- HTTP ---------- */
+function api(method, path, body, cb) {
+  var xhr = new XMLHttpRequest();
+  xhr.open(method, cfg.host + path, true);
+  xhr.timeout = 15000;
+  xhr.setRequestHeader("Authorization", "Bearer " + cfg.apiKey);
+  if (body !== null) { xhr.setRequestHeader("Content-Type", "application/json"); }
+  xhr.onreadystatechange = function () {
+    if (xhr.readyState !== 4) { return; }
+    if (xhr.status >= 200 && xhr.status < 300) {
+      var data = null;
+      try { data = xhr.responseText ? JSON.parse(xhr.responseText) : null; } catch (e) { data = null; }
+      cb(null, data);
+    } else {
+      cb({ status: xhr.status, text: xhr.responseText }, null);
+    }
+  };
+  xhr.ontimeout = function () { /* readyState 4 mit status 0 folgt */ };
+  xhr.send(body !== null ? JSON.stringify(body) : null);
+}
+
+function errText(err) {
+  if (!err) { return ""; }
+  if (err.status === 0) {
+    return "Keine Verbindung zum Homey. Adresse prüfen – oder der Homey blockiert den Zugriff von dieser Seite (CORS).";
+  }
+  if (err.status === 401 || err.status === 403) {
+    return "Zugriff verweigert (" + err.status + "). API-Schlüssel oder dessen Rechte prüfen.";
+  }
+  if (err.status === 404) {
+    return "Adresse nicht gefunden (404). Ist das wirklich die IP des Homey?";
+  }
+  return "Fehler " + err.status;
+}
+
+/* ---------- Daten ---------- */
+var zones = {};
+var devices = {};
+var busy = {};          // deviceId -> true, solange ein Schaltbefehl läuft
+var timer = null;
+var loading = false;
+
+/* Welche Werte werden angezeigt? */
+function isSensorCap(id, cap) {
+  if (id === "onoff") { return false; }
+  if (id.indexOf("measure_") === 0 || id.indexOf("meter_") === 0 || id.indexOf("alarm_") === 0) { return true; }
+  if (!cap || cap.getable === false || cap.setable === true) { return false; }
+  /* weitere reine Anzeigewerte: Zahlen (z. B. Ladestand in %) und Text-/Statuswerte */
+  if (cap.type === "number" || typeof cap.value === "number") { return true; }
+  if (cap.type === "enum" || cap.type === "string" || typeof cap.value === "string") { return true; }
+  return false;
+}
+
+/* Titel können Text oder {de:..., en:...} sein */
+function txt(t) {
+  if (t === null || t === undefined) { return ""; }
+  if (typeof t === "object") { return t.de || t.en || ""; }
+  return String(t);
+}
+
+/* Sortierung: Batterie-Ladestand zuerst, dann Messwerte, dann Status */
+function capRank(id, cap) {
+  if (id === "measure_battery" || id.indexOf("measure_battery.") === 0) { return 0; }
+  if (id.indexOf("alarm_") === 0) { return 1; }
+  if (cap && (cap.type === "enum" || cap.type === "string")) { return 3; }
+  return 2;
+}
+
+var ALARM_TEXT = {
+  alarm_contact: ["geschlossen", "offen"],
+  alarm_motion: ["ruhig", "Bewegung"],
+  alarm_water: ["trocken", "WASSER!"],
+  alarm_smoke: ["OK", "RAUCH!"],
+  alarm_fire: ["OK", "FEUER!"],
+  alarm_co: ["OK", "CO-ALARM!"],
+  alarm_battery: ["OK", "Batterie schwach"],
+  alarm_tamper: ["OK", "Sabotage"],
+  alarm_generic: ["OK", "Alarm"]
+};
+
+function fmtNumber(v) {
+  if (typeof v !== "number") { return String(v); }
+  var a = Math.abs(v);
+  var d = a >= 1000 ? 0 : (a >= 100 ? 0 : (a >= 10 ? 1 : 2));
+  if (Math.round(v) === v) { d = 0; }
+  return v.toFixed(d).replace(".", ",");
+}
+
+function fmtCap(capId, cap) {
+  var v = cap.value;
+  if (v === null || v === undefined) { return { text: "–", cls: "" }; }
+  if (typeof v === "boolean") {
+    if (capId.indexOf("alarm_") === 0) {
+      var t = ALARM_TEXT[capId] || ["OK", "Alarm"];
+      return { text: v ? t[1] : t[0], cls: v ? "alarm" : "ok" };
+    }
+    return { text: v ? "an" : "aus", cls: "" };
+  }
+  if (typeof v === "number") {
+    return { text: fmtNumber(v) + (cap.units ? " " + txt(cap.units) : ""), cls: "" };
+  }
+  if (cap.values && cap.values.length) {   // Aufzählung: Anzeigetext statt interner ID
+    for (var i = 0; i < cap.values.length; i++) {
+      if (cap.values[i].id === v) { return { text: txt(cap.values[i].title) || String(v), cls: "" }; }
+    }
+  }
+  return { text: String(v), cls: "" };
+}
+
+function esc(s) {
+  return String(s === null || s === undefined ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+/* Alle anzeigbaren Werte eines Geräts (ohne Ausblend-Filter) */
+function deviceParts(d) {
+  var caps = d.capabilitiesObj || {};
+  var hasOnoff = !!(caps.onoff && caps.onoff.setable !== false);
+  var sensorIds = [];
+  for (var capId in caps) {
+    if (caps.hasOwnProperty(capId) && isSensorCap(capId, caps[capId])) { sensorIds.push(capId); }
+  }
+  sensorIds.sort(function (a, b) {
+    var ra = capRank(a, caps[a]), rb = capRank(b, caps[b]);
+    if (ra !== rb) { return ra - rb; }
+    return a < b ? -1 : (a > b ? 1 : 0);
+  });
+  return { hasOnoff: hasOnoff, sensorIds: sensorIds };
+}
+
+/* ---------- Icons aus der Homey-Geräteliste ---------- */
+var icons = {};          // url -> { state: "loading" | "ok" | "fail", data: "data:..." }
+var iconRenderTimer = null;
+
+function iconUrl(d) {
+  var u = (d.iconObj && d.iconObj.url) || "";
+  if (!u && d.iconOverride) { u = "https://icons-cdn.athom.com/" + d.iconOverride + ".svg?ver=1"; }
+  if (!u) { return ""; }
+  if (!/^https?:\/\//i.test(u)) { u = cfg.host + (u.charAt(0) === "/" ? "" : "/") + u; }
+  return u;
+}
+
+function loadIcon(url) {
+  icons[url] = { state: "loading", data: "" };
+  var xhr = new XMLHttpRequest();
+  xhr.open("GET", url, true);
+  xhr.timeout = 15000;
+  if (url.indexOf(cfg.host) === 0) { xhr.setRequestHeader("Authorization", "Bearer " + cfg.apiKey); }
+  xhr.onreadystatechange = function () {
+    if (xhr.readyState !== 4) { return; }
+    var svg = xhr.responseText || "";
+    if (xhr.status >= 200 && xhr.status < 300 && svg.indexOf("<svg") !== -1) {
+      var data = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg)
+        .replace(/\(/g, "%28").replace(/\)/g, "%29").replace(/'/g, "%27");
+      icons[url] = { state: "ok", data: data };
+    } else {
+      icons[url] = { state: "fail", data: "" };
+    }
+    /* nach dem Laden einmal neu zeichnen (gebündelt) */
+    if (!iconRenderTimer) {
+      iconRenderTimer = setTimeout(function () { iconRenderTimer = null; render(); }, 300);
+    }
+  };
+  xhr.send(null);
+}
+
+function iconHtml(d) {
+  var url = iconUrl(d);
+  if (!url) { return ""; }
+  var ic = icons[url];
+  if (!ic) { loadIcon(url); return '<div class="ico"></div>'; }
+  if (ic.state === "loading") { return '<div class="ico"></div>'; }
+  if (ic.state !== "ok") { return ""; }
+  var m = 'url("' + ic.data + '")';
+  return '<div class="ico"><div class="m" style="' + esc("-webkit-mask-image:" + m + ";mask-image:" + m) + '"></div></div>';
+}
+
+function cardWidth() {
+  var n = parseInt(cfg.cols, 10) || 4;
+  return "width:calc(" + (100 / n).toFixed(4) + "% - 10px)";
+}
+
+/* Gruppen-Reihenfolge: zuerst die selbst festgelegte, Rest alphabetisch dahinter */
+function zoneCompare(a, b) {
+  var order = cfg.zoneOrder || [];
+  var ia = order.indexOf(a), ib = order.indexOf(b);
+  if (ia === -1) { ia = 100000; }
+  if (ib === -1) { ib = 100000; }
+  if (ia !== ib) { return ia - ib; }
+  var na = zones[a] ? zones[a].name : "~", nb = zones[b] ? zones[b].name : "~";
+  return na.localeCompare(nb, "de");
+}
+
+/* ---------- Anzeige ---------- */
+function render() {
+  var byZone = {};
+  var id, d, caps, hasOnoff, sensorIds, parts, s;
+
+  for (id in devices) {
+    if (!devices.hasOwnProperty(id)) { continue; }
+    d = devices[id];
+    if (cfg.hidden[id]) { continue; }
+    caps = d.capabilitiesObj || {};
+    parts = deviceParts(d);
+    hasOnoff = parts.hasOnoff && !cfg.hiddenCaps[id + "|onoff"];
+    sensorIds = [];
+    for (s = 0; s < parts.sensorIds.length; s++) {
+      if (!cfg.hiddenCaps[id + "|" + parts.sensorIds[s]]) { sensorIds.push(parts.sensorIds[s]); }
+    }
+    if (!hasOnoff && sensorIds.length === 0) { continue; }
+    var z = d.zone || "_";
+    if (!byZone[z]) { byZone[z] = []; }
+    byZone[z].push({ d: d, hasOnoff: hasOnoff, sensorIds: sensorIds });
+  }
+
+  var zoneIds = [];
+  for (id in byZone) { if (byZone.hasOwnProperty(id)) { zoneIds.push(id); } }
+  zoneIds.sort(zoneCompare);
+
+  var html = [];
+  var wStyle = cardWidth();
+  var i, j, k, list, item, on, cls, cap, f;
+  for (i = 0; i < zoneIds.length; i++) {
+    list = byZone[zoneIds[i]];
+    list.sort(function (a, b) { return String(a.d.name).localeCompare(String(b.d.name), "de"); });
+    html.push('<div class="zone"><h2>' + esc(zones[zoneIds[i]] ? zones[zoneIds[i]].name : "Ohne Zone") + '</h2><div class="grid">');
+    for (j = 0; j < list.length; j++) {
+      item = list[j];
+      d = item.d;
+      caps = d.capabilitiesObj || {};
+      on = item.hasOnoff && caps.onoff.value === true;
+      cls = "card";
+      if (item.hasOnoff) { cls += " switch" + (on ? " on" : ""); }
+      if (d.available === false) { cls += " off"; }
+      if (busy[d.id]) { cls += " busy"; }
+      html.push('<div class="' + cls + '" style="' + wStyle + '"' + (item.hasOnoff ? ' data-id="' + esc(d.id) + '"' : '') + '>');
+      html.push('<div class="head">' + iconHtml(d) + '<div class="name">' + esc(d.name) + '</div></div><div class="vals">');
+      for (k = 0; k < item.sensorIds.length; k++) {
+        cap = caps[item.sensorIds[k]];
+        f = fmtCap(item.sensorIds[k], cap);
+        html.push('<div class="v"><span>' + esc(txt(cap.title) || item.sensorIds[k]) + '</span><span class="' + f.cls + '">' + esc(f.text) + '</span></div>');
+      }
+      if (d.available === false) {
+        html.push('<div class="v"><span>nicht erreichbar</span><span></span></div>');
+      }
+      html.push('</div>');
+      if (item.hasOnoff) { html.push('<div class="pill">' + (on ? "AN" : "AUS") + '</div>'); }
+      html.push('</div>');
+    }
+    html.push('</div></div>');
+  }
+
+  if (html.length === 0) {
+    html.push('<div class="empty">Keine Geräte mit Schaltern oder Sensoren gefunden.</div>');
+  }
+  document.getElementById("main").innerHTML = html.join("");
+}
+
+function setStatus(text, isErr) {
+  var el = document.getElementById("status");
+  el.textContent = text;
+  el.className = isErr ? "err" : "";
+}
+
+function pad(n) { return n < 10 ? "0" + n : String(n); }
+
+/* ---------- Ablauf ---------- */
+function refresh(first) {
+  if (loading) { return; }
+  loading = true;
+  var done = 0, failed = null;
+  var newZones = null, newDevices = null;
+
+  function finish() {
+    done++;
+    if (done < 2) { return; }
+    loading = false;
+    if (failed) {
+      setStatus(errText(failed), true);
+      if (first) { showSetup(errText(failed)); }
+      return;
+    }
+    zones = newZones || zones;
+    devices = newDevices || {};
+    render();
+    var now = new Date();
+    setStatus("Stand " + pad(now.getHours()) + ":" + pad(now.getMinutes()) + ":" + pad(now.getSeconds()), false);
+  }
+
+  api("GET", "/api/manager/zones/zone/", null, function (err, data) {
+    if (err) { newZones = {}; } else { newZones = data || {}; }  // Zonen sind optional
+    finish();
+  });
+  api("GET", "/api/manager/devices/device/", null, function (err, data) {
+    if (err) { failed = err; } else { newDevices = data || {}; }
+    finish();
+  });
+}
+
+function startPolling() {
+  if (timer) { clearInterval(timer); }
+  timer = setInterval(function () { refresh(false); }, Math.max(3, cfg.interval) * 1000);
+}
+
+function toggle(id) {
+  var d = devices[id];
+  if (!d || busy[id]) { return; }
+  var caps = d.capabilitiesObj || {};
+  if (!caps.onoff) { return; }
+  var target = caps.onoff.value !== true;
+  busy[id] = true;
+  caps.onoff.value = target;            // sofort anzeigen
+  render();
+  api("PUT", "/api/manager/devices/device/" + encodeURIComponent(id) + "/capability/onoff/", { value: target }, function (err) {
+    delete busy[id];
+    if (err) {
+      caps.onoff.value = !target;
+      setStatus("Schalten fehlgeschlagen: " + errText(err), true);
+    }
+    render();
+    setTimeout(function () { refresh(false); }, 1500);
+  });
+}
+
+/* ---------- Einstellungen-Dialog ---------- */
+function zoneName(zid) { return zones[zid] ? zones[zid].name : "Ohne Zone"; }
+
+function buildDevList() {
+  var el = document.getElementById("devlist");
+  var ids = [], id;
+  for (id in devices) { if (devices.hasOwnProperty(id)) { ids.push(id); } }
+  if (ids.length === 0) {
+    el.innerHTML = '<div class="hint">Noch keine Geräte geladen – erst Adresse und Schlüssel speichern, dann hier wieder öffnen.</div>';
+    return;
+  }
+  ids.sort(function (a, b) {
+    var za = zoneName(devices[a].zone), zb = zoneName(devices[b].zone);
+    if (za !== zb) { return za.localeCompare(zb, "de"); }
+    return String(devices[a].name).localeCompare(String(devices[b].name), "de");
+  });
+
+  var html = [], lastZone = null, i, k, d, parts, caps, key, title;
+  for (i = 0; i < ids.length; i++) {
+    d = devices[ids[i]];
+    parts = deviceParts(d);
+    if (!parts.hasOnoff && parts.sensorIds.length === 0) { continue; }
+    caps = d.capabilitiesObj || {};
+    if (zoneName(d.zone) !== lastZone) {
+      lastZone = zoneName(d.zone);
+      html.push('<div class="lz">' + esc(lastZone) + '</div>');
+    }
+    html.push('<div class="ld' + (cfg.hidden[d.id] ? ' hid' : '') + '">');
+    html.push('<label><input type="checkbox" data-dev="' + esc(d.id) + '"' + (cfg.hidden[d.id] ? '' : ' checked') + '>' + esc(d.name) + '</label>');
+    if (parts.hasOnoff) {
+      key = d.id + "|onoff";
+      html.push('<div class="lc"><label><input type="checkbox" data-cap="' + esc(key) + '"' + (cfg.hiddenCaps[key] ? '' : ' checked') + '>Schalter (an/aus)</label></div>');
+    }
+    for (k = 0; k < parts.sensorIds.length; k++) {
+      key = d.id + "|" + parts.sensorIds[k];
+      title = (caps[parts.sensorIds[k]] && txt(caps[parts.sensorIds[k]].title)) || parts.sensorIds[k];
+      html.push('<div class="lc"><label><input type="checkbox" data-cap="' + esc(key) + '"' + (cfg.hiddenCaps[key] ? '' : ' checked') + '>' + esc(title) + '</label></div>');
+    }
+    html.push('</div>');
+  }
+  el.innerHTML = html.join("");
+}
+
+/* Gruppen-Reihenfolge im Einstellungs-Dialog */
+var editZoneOrder = [];
+
+function buildZoneList() {
+  var used = {}, ids = [], id;
+  for (id in devices) {
+    if (devices.hasOwnProperty(id)) { used[devices[id].zone || "_"] = true; }
+  }
+  for (id in used) { if (used.hasOwnProperty(id)) { ids.push(id); } }
+  ids.sort(zoneCompare);
+  editZoneOrder = ids;
+  renderZoneList();
+}
+
+function renderZoneList() {
+  var el = document.getElementById("zonelist");
+  if (!editZoneOrder.length) {
+    el.innerHTML = '<div class="hint">Noch keine Geräte geladen.</div>';
+    return;
+  }
+  var html = [];
+  for (var i = 0; i < editZoneOrder.length; i++) {
+    html.push('<div class="zrow"><span class="zn">' + esc(zoneName(editZoneOrder[i])) + '</span>' +
+      '<button data-zmove="-1" data-zi="' + i + '"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
+      '<button data-zmove="1" data-zi="' + i + '"' + (i === editZoneOrder.length - 1 ? ' disabled' : '') + '>▼</button></div>');
+  }
+  el.innerHTML = html.join("");
+}
+
+document.getElementById("zonelist").addEventListener("click", function (ev) {
+  var t = ev.target;
+  if (!t || !t.getAttribute || !t.getAttribute("data-zmove")) { return; }
+  var i = parseInt(t.getAttribute("data-zi"), 10), j = i + parseInt(t.getAttribute("data-zmove"), 10);
+  if (j < 0 || j >= editZoneOrder.length) { return; }
+  var tmp = editZoneOrder[i]; editZoneOrder[i] = editZoneOrder[j]; editZoneOrder[j] = tmp;
+  renderZoneList();
+});
+
+function readDevList() {
+  var boxes = document.getElementById("devlist").getElementsByTagName("input");
+  var hidden = {}, hiddenCaps = {}, i, b;
+  if (boxes.length === 0) { return; }  // Liste war nicht geladen: bisherige Auswahl behalten
+  for (i = 0; i < boxes.length; i++) {
+    b = boxes[i];
+    if (b.checked) { continue; }
+    if (b.getAttribute("data-dev")) { hidden[b.getAttribute("data-dev")] = true; }
+    if (b.getAttribute("data-cap")) { hiddenCaps[b.getAttribute("data-cap")] = true; }
+  }
+  cfg.hidden = hidden;
+  cfg.hiddenCaps = hiddenCaps;
+}
+
+function setAllBoxes(state) {
+  var boxes = document.getElementById("devlist").getElementsByTagName("input");
+  for (var i = 0; i < boxes.length; i++) { boxes[i].checked = state; }
+  var rows = document.getElementById("devlist").getElementsByTagName("div");
+  for (i = 0; i < rows.length; i++) {
+    if (/\bld\b/.test(rows[i].className)) { rows[i].className = state ? "ld" : "ld hid"; }
+  }
+}
+
+function showSetup(message) {
+  document.getElementById("inHost").value = cfg.host;
+  document.getElementById("inKey").value = cfg.apiKey;
+  document.getElementById("inInt").value = cfg.interval;
+  document.getElementById("inTitle").value = cfg.title;
+  document.getElementById("profHint").innerHTML = PROFILE
+    ? "Profil <b>" + esc(PROFILE) + "</b> – Farben, Auswahl und Titel gelten nur für diese Adresse."
+    : "Standardprofil. Für weitere Dashboards mit eigenen Einstellungen die Adresse um <b>?p=name</b> ergänzen, z. B. <b>?p=energie</b>.";
+  document.getElementById("inCols").value = String(cfg.cols);
+  document.getElementById("inClock").checked = cfg.showClock;
+  document.getElementById("inWeather").checked = cfg.showWeather;
+  document.getElementById("wdebug").textContent = "";
+  editColors = {};
+  for (var k in cfg.colors) { editColors[k] = cfg.colors[k]; }
+  buildColorRows();
+  editBg = { img: cfg.bgImage || "", dim: cfg.bgDim };
+  document.getElementById("inBgDim").value = String(editBg.dim);
+  previewBg();
+  buildDevList();
+  buildZoneList();
+  window.scrollTo(0, 0);
+  document.getElementById("msg").textContent = message || "";
+  document.getElementById("setup").style.display = "block";
+  document.getElementById("main").style.display = "none";
+  document.getElementById("top").style.display = "none";
+}
+
+function hideSetup() {
+  document.getElementById("setup").style.display = "none";
+  document.getElementById("main").style.display = "block";
+  document.getElementById("top").style.display = "";
+}
+
+document.getElementById("btnSave").addEventListener("click", function () {
+  cfg.host = normHost(document.getElementById("inHost").value);
+  cfg.apiKey = document.getElementById("inKey").value.replace(/^\s+|\s+$/g, "");
+  cfg.interval = parseInt(document.getElementById("inInt").value, 10) || 10;
+  cfg.title = document.getElementById("inTitle").value.replace(/^\s+|\s+$/g, "") || defaultTitle();
+  applyTitle();
+  cfg.cols = parseInt(document.getElementById("inCols").value, 10) || 4;
+  cfg.showClock = document.getElementById("inClock").checked;
+  cfg.showWeather = document.getElementById("inWeather").checked;
+  for (var k in editColors) { cfg.colors[k] = editColors[k]; }
+  cfg.bgImage = editBg.img;
+  cfg.bgDim = editBg.dim;
+  applyTheme(cfg.colors);
+  readDevList();
+  if (editZoneOrder.length) { cfg.zoneOrder = editZoneOrder.slice(0); }
+  if (!cfg.host || !cfg.apiKey) {
+    document.getElementById("msg").textContent = "Bitte Adresse und API-Schlüssel eintragen.";
+    return;
+  }
+  if (!saveCfg()) {
+    document.getElementById("msg").textContent =
+      "Speichern fehlgeschlagen – vermutlich ist das Bild zu groß. Bitte ein kleineres Bild oder einen Dateinamen verwenden.";
+    window.scrollTo(0, 0);
+    return;
+  }
+  icons = {};
+  hideSetup();
+  setStatus("verbinde …", false);
+  refresh(true);
+  startPolling();
+  weather = null; weatherErr = "";
+  startInfo();
+});
+
+document.getElementById("btnCancel").addEventListener("click", function () {
+  applyTheme(cfg.colors);   // Vorschau verwerfen
+  if (cfg.host && cfg.apiKey) { hideSetup(); }
+});
+
+document.getElementById("colors").addEventListener("click", function (ev) {
+  var t = ev.target;
+  if (t && t.getAttribute && t.getAttribute("data-col")) {
+    setEditColor(t.getAttribute("data-ckey"), t.getAttribute("data-col"));
+  }
+});
+
+document.getElementById("colors").addEventListener("change", function (ev) {
+  var t = ev.target;
+  if (t && t.getAttribute && t.getAttribute("data-ckey") && t.tagName === "INPUT") {
+    var key = t.getAttribute("data-ckey");
+    var h = normHex(t.value);
+    if (h) { setEditColor(key, h); } else { t.value = editColors[key]; }
+  }
+});
+
+document.getElementById("btnBgFile").addEventListener("click", function () {
+  document.getElementById("inBgFile").click();
+});
+document.getElementById("inBgFile").addEventListener("change", function () {
+  loadBgFile(this.files && this.files[0]);
+  this.value = "";
+});
+document.getElementById("btnBgClear").addEventListener("click", function () {
+  editBg.img = "";
+  previewBg();
+});
+document.getElementById("inBgUrl").addEventListener("change", function () {
+  editBg.img = this.value.replace(/^\s+|\s+$/g, "");
+  previewBg();
+});
+document.getElementById("inBgDim").addEventListener("change", function () {
+  editBg.dim = parseInt(this.value, 10) || 0;
+  previewBg();
+});
+
+document.getElementById("btnColReset").addEventListener("click", function () {
+  for (var k in DEFAULT_COLORS) { setEditColor(k, DEFAULT_COLORS[k]); }
+});
+
+document.getElementById("btnSetup").addEventListener("click", function () { showSetup(""); });
+document.getElementById("btnAllOn").addEventListener("click", function () { setAllBoxes(true); });
+document.getElementById("btnAllOff").addEventListener("click", function () { setAllBoxes(false); });
+
+/* Geräte-Haken: Unterpunkte optisch abblenden */
+document.getElementById("devlist").addEventListener("change", function (ev) {
+  var t = ev.target;
+  if (t && t.getAttribute && t.getAttribute("data-dev")) {
+    var row = t.parentNode.parentNode;
+    row.className = t.checked ? "ld" : "ld hid";
+  }
+});
+document.getElementById("btnReload").addEventListener("click", function () { refresh(false); });
+
+document.getElementById("main").addEventListener("click", function (ev) {
+  var el = ev.target;
+  while (el && el !== this) {
+    if (el.getAttribute && el.getAttribute("data-id")) { toggle(el.getAttribute("data-id")); return; }
+    el = el.parentNode;
+  }
+});
+
+/* Nach dem Aufwachen des iPads sofort aktualisieren */
+document.addEventListener("visibilitychange", function () {
+  if (!document.hidden && cfg.host && cfg.apiKey) { refresh(false); }
+});
+
+/* ---------- Uhr ---------- */
+var WTAGE = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
+var MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+
+function clockHtml() {
+  var n = new Date();
+  return '<div class="clk"><div class="t" id="clkT">' + pad(n.getHours()) + ":" + pad(n.getMinutes()) + '</div>' +
+    '<div class="d" id="clkD">' + WTAGE[n.getDay()] + ", " + n.getDate() + ". " + MONATE[n.getMonth()] + '</div></div>';
+}
+
+function tickClock() {
+  var t = document.getElementById("clkT"), dd = document.getElementById("clkD");
+  if (!t) { return; }
+  var n = new Date();
+  t.textContent = pad(n.getHours()) + ":" + pad(n.getMinutes());
+  dd.textContent = WTAGE[n.getDay()] + ", " + n.getDate() + ". " + MONATE[n.getMonth()];
+}
+
+/* ---------- Wetter (von Homey) ---------- */
+var weather = null;       // { now: {...}, hours: [...] }
+var weatherErr = "";
+var infoTimers = [];
+
+function pick(o, keys) {
+  if (!o || typeof o !== "object") { return undefined; }
+  for (var i = 0; i < keys.length; i++) {
+    if (o[keys[i]] !== undefined && o[keys[i]] !== null) { return o[keys[i]]; }
+  }
+  return undefined;
+}
+
+function numVal(v) {
+  if (typeof v === "number") { return v; }
+  if (v && typeof v === "object") { return numVal(pick(v, ["value", "current", "temp", "day"])); }
+  if (typeof v === "string" && v !== "" && !isNaN(parseFloat(v))) { return parseFloat(v); }
+  return null;
+}
+
+function strVal(v) {
+  if (typeof v === "string") { return v; }
+  if (v && typeof v === "object") { return strVal(pick(v, ["de", "en", "title", "description", "main", "id", "state"])); }
+  return "";
+}
+
+var TEMP_KEYS = ["temperature", "temp", "temperatureCurrent", "airTemperature", "air_temperature"];
+var STATE_KEYS = ["state", "condition", "conditions", "description", "summary", "weather", "icon", "symbol", "weatherState"];
+var TIME_KEYS = ["date", "time", "datetime", "dateTime", "timestamp", "dt", "start", "from"];
+
+function toDate(v) {
+  if (typeof v === "number") { return new Date(v < 100000000000 ? v * 1000 : v); }
+  if (typeof v === "string") { var d = new Date(v); return isNaN(d.getTime()) ? null : d; }
+  return null;
+}
+
+/* Wetterzustand -> Symbol und deutscher Text */
+var WMAP = [
+  [/thunder|storm|gewitter/, "⛈️", "Gewitter"],
+  [/snow|sleet|schnee|flurr/, "🌨️", "Schnee"],
+  [/rain|drizzle|shower|regen|niesel|schauer/, "🌧️", "Regen"],
+  [/fog|mist|haze|nebel|dunst/, "🌫️", "Nebel"],
+  [/partly|few|scattered|broken|teilweise|heiter|wechselnd/, "⛅", "Teils bewölkt"],
+  [/cloud|overcast|bewölkt|bedeckt|wolk/, "☁️", "Bewölkt"],
+  [/clear|sun|sonn|klar/, "☀️", "Klar"]
+];
+
+function weatherInfo(state, date) {
+  var s = String(state || "").toLowerCase();
+  for (var i = 0; i < WMAP.length; i++) {
+    if (WMAP[i][0].test(s)) {
+      var e = WMAP[i][1];
+      var h = (date || new Date()).getHours();
+      if (e === "☀️" && (h < 7 || h >= 18)) { e = "🌙"; }
+      return { e: e, t: WMAP[i][2] };
+    }
+  }
+  return { e: "🌡️", t: state ? String(state) : "" };
+}
+
+function findArray(o) {
+  if (!o) { return []; }
+  if (o.length !== undefined && typeof o !== "string") { return o; }
+  var a = pick(o, ["hourly", "forecast", "hours", "list", "data", "items"]);
+  if (a && a.length !== undefined) { return a; }
+  for (var k in o) { if (o.hasOwnProperty(k) && o[k] && o[k].length !== undefined && typeof o[k] !== "string") { return o[k]; } }
+  return [];
+}
+
+function parseWeather(cur, hourly) {
+  var now = {
+    temp: numVal(pick(cur, TEMP_KEYS)),
+    state: strVal(pick(cur, STATE_KEYS)),
+    hum: numVal(pick(cur, ["humidity", "relativeHumidity"])),
+    city: strVal(pick(cur, ["city", "location", "place", "name"]))
+  };
+  if (now.hum !== null && now.hum <= 1) { now.hum = Math.round(now.hum * 100); }
+  var arr = findArray(hourly), hours = [], i, e, d, nowMs = Date.now() - 30 * 60000;
+  for (i = 0; i < arr.length && hours.length < 8; i++) {
+    e = arr[i];
+    d = toDate(pick(e, TIME_KEYS));
+    if (!d || d.getTime() < nowMs) { continue; }
+    hours.push({ date: d, temp: numVal(pick(e, TEMP_KEYS)), state: strVal(pick(e, STATE_KEYS)) });
+  }
+  return { now: now, hours: hours };
+}
+
+function loadWeather() {
+  if (!cfg.showWeather || !cfg.host || !cfg.apiKey) { return; }
+  var cur = null, hr = null, done = 0, err = null;
+  function fin() {
+    done++;
+    if (done < 2) { return; }
+    if (err && !cur) {
+      weatherErr = (err.status === 401 || err.status === 403)
+        ? "Wetter: dem API-Schlüssel fehlt die Berechtigung für den Standort."
+        : "Wetter nicht verfügbar (" + (err.status || "keine Verbindung") + ").";
+    } else {
+      weatherErr = "";
+      weather = parseWeather(cur || {}, hr || []);
+    }
+    renderInfo();
+  }
+  api("GET", "/api/manager/weather/weather", null, function (e, data) { if (e) { err = e; } else { cur = data; } fin(); });
+  api("GET", "/api/manager/weather/forecast/hourly", null, function (e, data) { if (!e) { hr = data; } fin(); });
+}
+
+function fmtTemp(t) { return t === null || t === undefined ? "–" : Math.round(t) + "°"; }
+
+function renderInfo() {
+  var html = [];
+  if (cfg.showClock) { html.push(clockHtml()); }
+  if (cfg.showWeather) {
+    if (weatherErr) {
+      html.push('<div class="wmsg">' + esc(weatherErr) + '</div>');
+    } else if (weather) {
+      var w = weather.now, wi = weatherInfo(w.state);
+      var sub = [];
+      if (wi.t) { sub.push(wi.t); }
+      if (w.hum !== null) { sub.push(w.hum + " % Luftf."); }
+      html.push('<div class="wnow"><div class="e">' + wi.e + '</div><div><div class="tt">' + fmtTemp(w.temp) +
+        '</div><div class="ds">' + esc(sub.join(" · ")) + (w.city ? '<br>' + esc(w.city) : '') + '</div></div></div>');
+      if (weather.hours.length) {
+        html.push('<div class="whours">');
+        for (var i = 0; i < weather.hours.length; i++) {
+          var h = weather.hours[i], hi = weatherInfo(h.state, h.date);
+          html.push('<div class="wh"><div class="h">' + pad(h.date.getHours()) + ' Uhr</div><div class="e">' + hi.e +
+            '</div><div class="tt">' + fmtTemp(h.temp) + '</div></div>');
+        }
+        html.push('</div>');
+      }
+    } else {
+      html.push('<div class="wmsg">Wetter lädt …</div>');
+    }
+  }
+  document.getElementById("info").innerHTML = html.join("");
+}
+
+function startInfo() {
+  for (var i = 0; i < infoTimers.length; i++) { clearInterval(infoTimers[i]); }
+  infoTimers = [];
+  renderInfo();
+  if (cfg.showClock) { infoTimers.push(setInterval(tickClock, 5000)); }
+  if (cfg.showWeather) {
+    loadWeather();
+    infoTimers.push(setInterval(loadWeather, 10 * 60000));   // alle 10 Minuten
+  }
+}
+
+/* Rohdaten anzeigen, um das Format zu prüfen */
+document.getElementById("btnWDebug").addEventListener("click", function () {
+  var out = document.getElementById("wdebug");
+  var host = normHost(document.getElementById("inHost").value) || cfg.host;
+  var key = document.getElementById("inKey").value.replace(/^\s+|\s+$/g, "") || cfg.apiKey;
+  var oldH = cfg.host, oldK = cfg.apiKey;
+  cfg.host = host; cfg.apiKey = key;
+  out.textContent = "lädt …";
+  var res = [];
+  api("GET", "/api/manager/weather/weather", null, function (e, d1) {
+    res.push("AKTUELL: " + (e ? errText(e) + " " + (e.text || "") : JSON.stringify(d1, null, 1)));
+    api("GET", "/api/manager/weather/forecast/hourly", null, function (e2, d2) {
+      var s2 = e2 ? errText(e2) + " " + (e2.text || "") : JSON.stringify(d2, null, 1);
+      res.push("STÜNDLICH: " + (s2.length > 2500 ? s2.substr(0, 2500) + " …" : s2));
+      out.textContent = res.join("\n\n");
+      cfg.host = oldH; cfg.apiKey = oldK;
+    });
+  });
+});
+
+function applyTitle() {
+  document.getElementById("title").textContent = cfg.title;
+  document.title = cfg.title;
+}
+
+/* ---------- Start ---------- */
+loadCfg();
+applyTitle();
+applyTheme(cfg.colors);
+if (!cfg.host || !cfg.apiKey) {
+  showSetup("");
+} else {
+  refresh(true);
+  startPolling();
+  startInfo();
+}
+</script>
+</body>
+</html>
